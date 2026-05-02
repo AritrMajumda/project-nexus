@@ -326,7 +326,10 @@ const Landing = () => {
             <motion.div variants={fadeLeft} initial="hidden" whileInView="visible" viewport={{ once: true }} className="relative h-[400px] border border-white/[0.05] bg-[#05080c] flex flex-col justify-between p-8 rounded-xl shadow-2xl">
               <div className="flex justify-between items-start">
                 <div className="font-mono text-xs text-gray-500 flex items-center gap-2"><Cpu size={14} /> SYSTEM.AUDIT_RUN</div>
-                <div className="text-[10px] uppercase tracking-widest text-emerald-400 bg-emerald-400/10 px-3 py-1 rounded">Passed</div>
+                <div className="flex flex-col items-end gap-2">
+                  <div className="text-[10px] uppercase tracking-widest text-emerald-400 bg-emerald-400/10 px-3 py-1 rounded">Passed</div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-mono">demo values</div>
+                </div>
               </div>
 
               <div className="space-y-4">
