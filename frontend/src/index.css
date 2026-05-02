@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #030508;
+}
+
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background-color: var(--bg-primary);
+  color: #ffffff;
+  overflow-x: hidden;
+  /* Ultra-smooth scrolling */
+  scroll-behavior: smooth;
+}
+
+/* Optional custom scrollbar to match the high-end look */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: #030508;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1f2937;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00F0FF;
+}
+
+/* Base resets to ensure Framer Motion handles opacities properly */
+* {
+  box-sizing: border-box;
+}

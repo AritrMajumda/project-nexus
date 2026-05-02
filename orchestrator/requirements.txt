@@ -1,0 +1,43 @@
+# ═══════════════════════════════════════════════
+# Nexus-DS v2.0 — Python Orchestrator Dependencies
+# ═══════════════════════════════════════════════
+
+# ── LangGraph / LangChain ──
+langgraph-checkpoint-sqlite
+aiosqlite>=0.20.0
+langgraph>=0.2.0
+langchain>=0.3.0
+langchain-ollama>=0.1.0
+langchain-community>=0.3.0
+
+# ── Web Framework ──
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+websockets>=13.0
+
+# ── Causal Inference ──
+dowhy>=0.11
+econml>=0.15.0
+
+# ── Data / ML ──
+polars>=1.0.0
+pandas>=2.2.0
+scipy>=1.14.0
+scikit-learn>=1.5.0
+shap>=0.46.0
+numpy>=1.26.0
+statsmodels>=0.14.0
+
+# ── Database ──
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.0
+redis>=5.0.0
+
+# ── Vector Store ──
+chromadb>=0.5.0
+
+# ── Utilities ──
+networkx>=3.3
+python-dotenv>=1.0.0
+pydantic>=2.9.0
+httpx>=0.27.0

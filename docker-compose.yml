@@ -1,0 +1,156 @@
+version: "3.9"
+
+services:
+  # ─────────────────────────────────────────────
+  # Infrastructure Services
+  # ─────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nexus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-nexus_ds}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - nexus-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus_ds"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - nexus-internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ─────────────────────────────────────────────
+  # Application Services
+  # ─────────────────────────────────────────────
+  control-plane:
+    build:
+      context: ./control-plane
+      dockerfile: Dockerfile
+    container_name: nexus-control-plane
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - GIN_MODE=release
+      - DATABASE_URL=postgres://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_secret}@postgres:5432/${POSTGRES_DB:-nexus_ds}?sslmode=disable
+      - REDIS_URL=redis://redis:6379/0
+      - ORCHESTRATOR_URL=http://orchestrator:8000
+      - JWT_SECRET=${JWT_SECRET:-nexus-jwt-secret-change-me}
+      - SANDBOX_MEMORY_LIMIT=${SANDBOX_MEMORY_LIMIT:-512m}
+      - SANDBOX_CPU_LIMIT=${SANDBOX_CPU_LIMIT:-1.0}
+      - SANDBOX_TIMEOUT=${SANDBOX_TIMEOUT:-120}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - nexus_uploads:/app/uploads
+    networks:
+      - nexus-internal
+      - nexus-sandbox
+
+  orchestrator:
+    build:
+      context: ./orchestrator
+      dockerfile: Dockerfile
+    container_name: nexus-orchestrator
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DATABASE_URL=postgres://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_secret}@postgres:5432/${POSTGRES_DB:-nexus_ds}?sslmode=disable
+      - REDIS_URL=redis://redis:6379/0
+      - CONTROL_PLANE_URL=http://control-plane:8080
+      - CHROMA_PERSIST_DIR=/data/chromadb
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5-coder:1.5b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - chroma_data:/data/chromadb
+      - nexus_uploads:/app/uploads
+    networks:
+      - nexus-internal
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nexus-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8080
+      - VITE_WS_URL=ws://localhost:8000/ws
+    depends_on:
+      - control-plane
+    networks:
+      - nexus-internal
+
+  # ─────────────────────────────────────────────
+  # Sandbox Runner (pre-built image for code execution)
+  # ─────────────────────────────────────────────
+  sandbox-runner:
+    build:
+      context: ./sandbox
+      dockerfile: Dockerfile
+    container_name: nexus-sandbox-template
+    profiles:
+      - build-only
+    networks:
+      - nexus-sandbox
+    volumes:
+      - nexus_uploads:/app/uploads:ro
+
+# ─────────────────────────────────────────────
+# Networks
+# ─────────────────────────────────────────────
+networks:
+  nexus-internal:
+    driver: bridge
+    name: nexus-internal
+  nexus-sandbox:
+    driver: bridge
+    name: nexus-sandbox
+    internal: true  # No external internet access
+
+# ─────────────────────────────────────────────
+# Volumes
+# ─────────────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:
+  chroma_data:
+  nexus_uploads:
